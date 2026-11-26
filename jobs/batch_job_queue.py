@@ -1,10 +1,11 @@
 """Launch any batch jobs awaiting processing.
 """
 
-import os
+from pathlib import Path
+from subprocess import Popen
 from .base_job import Job
-import cdr
-import cdrbatch
+from cdr import BASEDIR, PYTHON
+from cdrbatch import ST_QUEUED, ST_INITIATING, PROC_DAEMON, sendSignal
 from cdrapi import db
 
 
@@ -19,18 +20,17 @@ class Sweeper(Job):
         conn = db.connect(user="CdrPublishing")
         cursor = conn.cursor()
         query = db.Query("batch_job", "id", "command")
-        query.where(query.Condition("status", cdrbatch.ST_QUEUED))
+        query.where(query.Condition("status", ST_QUEUED))
         for job in query.execute(cursor).fetchall():
             command = job.command
-            if not os.path.isabs(command):
-                command = f"{cdr.BASEDIR}/{command}"
-            script = f"{command} {job.id}"
-            if command.endswith(".py"):
-                command = cdr.PYTHON
-            else:
-                command, script = script, ""
-            args = conn, job.id, cdrbatch.ST_INITIATING, cdrbatch.PROC_DAEMON
-            cdrbatch.sendSignal(*args)
+            if not Path(command).is_absolute():
+                command = f"{BASEDIR}/{command}"
+            args = conn, job.id, ST_INITIATING, PROC_DAEMON
+            sendSignal(*args)
             conn.commit()
-            os.spawnv(os.P_NOWAIT, command, (command, script))
-            self.logger.info("processed %s", command)
+            if command.endswith(".py"):
+                args = PYTHON, command, str(job.id)
+            else:
+                args = command, str(job.id)
+            Popen(args)
+            self.logger.info("processed %s", args)

@@ -92,7 +92,7 @@ class Report(Job):
 
         if hasattr(self, "_orgs"):
             return self._orgs
-        url = "https://cdr.cancer.gov/cgi-bin/cdr/get-pdq-partners.py?p=CDR"
+        url = "https://cdr.rksystems.com/cgi-bin/cdr/get-pdq-partners.py?p=CDR"
         self.logger.info("fetching partners from %r", url)
 
         class Org:
@@ -246,7 +246,7 @@ class Report(Job):
         dns = "cancerinfo.nci.nih.gov"
         src = "%s@%s:/sftp/sftphome/cdrstaging/logs/*" % (usr, dns)
         cmd = "rsync -e \"%s\" %s ." % (ssh, src)
-        fix = r"%s:\cdr\bin\fix-permissions.cmd ." % cdr.WORK_DRIVE
+        fix = f"{cdr.BASEDIR}/Bin/fix-permissions ."
         cwd = os.getcwd()
         os.chdir(self.Month.LOGDIR)
         self.logger.info(cmd)

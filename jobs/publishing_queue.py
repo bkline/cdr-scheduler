@@ -1,8 +1,8 @@
 """Launch publishing jobs awaiting processing.
 """
 
-import os
-import cdr
+from subprocess import Popen
+from cdr import BASEDIR, PYTHON
 from cdrapi import db
 from .base_job import Job
 
@@ -12,7 +12,7 @@ class Sweeper(Job):
     """
 
     LOGNAME = "publish"
-    PUBSCRIPT = cdr.BASEDIR + "/publishing/publish.py"
+    PUBSCRIPT = f"{BASEDIR}/Publishing/Publish.py"
     SUPPORTED_PARAMETERS = {}
 
     def run(self):
@@ -26,7 +26,7 @@ class Sweeper(Job):
         query = db.Query("pub_proc", "id", "pub_subset")
         query.where("status = 'Ready'")
         rows = query.execute(cursor).fetchall()
-        if rows and os.name == "nt":
+        if rows:
             cursor.execute("""\
                 UPDATE pub_proc
                    SET status = 'Started'
@@ -34,9 +34,9 @@ class Sweeper(Job):
             conn.commit()
         for job_id, pub_subset in rows:
             self.logger.info("starting job %d (%s)", job_id, pub_subset)
-            args = ("CdrPublish", self.PUBSCRIPT, str(job_id))
-            if os.name == "nt":
-                os.spawnv(os.P_NOWAIT, cdr.PYTHON, args)
+            args = PYTHON, self.PUBSCRIPT, str(job_id)
+            Popen(args)
+            self.logger.info("Popen(%s()", args)
 
 
 if __name__ == "__main__":

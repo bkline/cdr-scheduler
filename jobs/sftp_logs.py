@@ -78,7 +78,7 @@ class Refresh(Job):
         dns = "cancerinfo.nci.nih.gov"
         src = "%s@%s:/sftp/sftphome/cdrstaging/logs/*" % (usr, dns)
         cmd = "rsync -e \"%s\" %s ." % (ssh, src)
-        fix = r"%s:\cdr\bin\fix-permissions.cmd ." % cdr.WORK_DRIVE
+        fix = f"{cdr.BASEDIR}/Bin/fix-permissions ."
         self.logger.info(cmd)
         cdr.run_command(cmd)
         self.logger.info(fix)
